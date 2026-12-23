@@ -30,7 +30,7 @@ cargo binstall voucher-mask
 
 - `install.sh` 預設裝到 `~/.local/bin`（`INSTALL_DIR=...` 可改），不在 PATH 時會印提示，不會改你的 shell 設定檔。
 - `install.ps1` 裝到 `%LOCALAPPDATA%\voucher-mask` 並加進使用者 PATH（不需系統管理員）。
-- 指定版本：`VERSION=v0.0.2`（兩者皆可用）。
+- 指定版本：`VERSION=v1.1.1`（兩者皆可用）。
 - 支援平台：Linux x86_64 / aarch64（musl 靜態連結）、Windows x86_64 / aarch64、macOS x86_64 / aarch64。
 
 ## 使用
