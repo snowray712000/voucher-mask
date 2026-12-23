@@ -4,6 +4,7 @@
 #   ./start.sh                       互動模式（每項顯示預設值，直接 Enter 採用）
 #   ./start.sh -y                    全部用預設或上次的值（沒有 TTY 時自動視為 -y）
 #   ./start.sh --host 0.0.0.0 --port 11001 -y
+#   ./start.sh --host 127.0.0.1,192.168.1.5 -y   監聽多個位址（互動模式可輸入編號 1,3）
 #   START_HOST=0.0.0.0 ./start.sh -y 也可用環境變數
 #   ./start.sh --restart             已在執行時直接重開，不詢問（互動模式才會詢問；-y 本來就重開）
 #   ./start.sh --name other          自訂 tmux session 名稱（預設 voucher-mask）
@@ -30,9 +31,9 @@ fi
 
 # ---------------------------------------------------------------- 選項清單
 # 新增參數只改這張清單。欄位以 | 分隔：
-#   變數名（也是環境變數名）| 提示文字 | 預設值 | 對應的命令列參數 | 固定選項（空白分隔；空 = 自由輸入）
+#   變數名（也是環境變數名）| 提示文字 | 預設值 | 對應的命令列參數 | 固定選項（空白分隔；空 = 自由輸入；@hosts = 本機位址清單，可多選）
 OPTIONS=(
-  "START_HOST|監聽位址（0.0.0.0 = 給區網用，會自動啟用 HTTPS）|127.0.0.1|--host|127.0.0.1 0.0.0.0"
+  "START_HOST|監聽位址（127.0.0.1 以外會自動啟用 HTTPS）|127.0.0.1|--host|@hosts"
   "START_PORT|Port|11001|--port|"
   # 例："START_MODEL|LLM 模型名稱|qwen3:8b|--model|"
 )
@@ -40,12 +41,70 @@ OPTIONS=(
 die() { echo "錯誤: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,12p' "$0" | sed -e 's/^# \{0,1\}//' -e "s|\./start\.sh|$START_CMD|g"
+  sed -n '2,13p' "$0" | sed -e 's/^# \{0,1\}//' -e "s|\./start\.sh|$START_CMD|g"
   echo
   echo "選項："
   for opt in "${OPTIONS[@]}"; do
     IFS='|' read -r var prompt def flag choices <<<"$opt"
     printf '  %-10s %s（預設 %s；環境變數 %s）\n' "$flag" "$prompt" "$def" "$var"
+  done
+}
+
+# ---------------------------------------------------------------- 本機位址
+# 每行「IPv4 介面名稱」，不含 loopback 與 link-local（169.254）。Linux 用 ip，macOS 用 ifconfig。
+list_ips() {
+  if command -v ip >/dev/null 2>&1; then
+    ip -4 -o addr show 2>/dev/null | awk '{ split($4, a, "/"); print a[1], $2 }'
+  else
+    ifconfig 2>/dev/null | awk '/^[^ \t]/ { sub(/:.*/, "", $1); dev = $1 } $1 == "inet" { print $2, dev }'
+  fi | grep -v -e '^127\.' -e '^169\.254\.' || true
+}
+
+# 互動選擇監聽位址，可多選（1,3）。$1 = 提示，$2 = 目前的值（逗號分隔）。結果放在 PICKED。
+pick_hosts() {
+  local ips=() notes=() ip dev i n ans item picked bad
+  ips=(127.0.0.1 0.0.0.0)
+  notes=("只有本機" "全部介面")
+  while read -r ip dev; do
+    [ -n "$ip" ] || continue
+    ips+=("$ip"); notes+=("$dev")
+  done <<<"$(list_ips)"
+  echo "$1："
+  n=${#ips[@]}
+  for ((i = 0; i < n; i++)); do
+    mark=""; case ",$2," in *",${ips[$i]},"*) mark="  ← 目前" ;; esac
+    printf '  %d) %-16s %s%s\n' $((i + 1)) "${ips[$i]}" "${notes[$i]}" "$mark"
+  done
+  while :; do
+    read -r -p "選擇編號（可多選，如 1,3）或直接輸入位址 [$2]: " ans
+    if [ -z "$ans" ]; then PICKED=$2; return; fi
+    picked=""; bad=""
+    for item in ${ans//,/ }; do
+      case "$item" in
+        *[!0-9]*) ;;
+        *)
+          if [ "$item" -ge 1 ] && [ "$item" -le "$n" ]; then item=${ips[$((item - 1))]}; else bad=$item; fi
+          ;;
+      esac
+      case ",$picked," in *",$item,"*) ;; *) picked=${picked:+$picked,}$item ;; esac
+    done
+    if [ -n "$bad" ]; then echo "沒有編號 $bad"; continue; fi
+    [ -n "$picked" ] || continue
+    case ",$picked," in *,0.0.0.0,*) picked=0.0.0.0 ;; esac
+    PICKED=$picked
+    return
+  done
+}
+
+# 位址已經不在這台機器上（例如 DHCP 換了 IP）就停在這裡，不要先把舊服務關掉
+check_hosts() {
+  local known h
+  known=$(list_ips | awk '{ print $1 }')
+  [ -n "$known" ] || return 0
+  for h in ${1//,/ }; do
+    case "$h" in 127.*|0.0.0.0|*:*) continue ;; esac
+    printf '%s\n' "$known" | grep -qxF "$h" ||
+      die "這台機器目前沒有位址 ${h}（可用: $(echo $known)）。請用互動模式重選，或用 --host 指定"
   done
 }
 
@@ -143,7 +202,10 @@ if [ $YES = 0 ]; then
     set_var="SET_$var"
     [ -z "${!set_var:-}" ] || continue
     cur=${!var}
-    if [ -n "$choices" ]; then
+    if [ "$choices" = @hosts ]; then
+      pick_hosts "$prompt" "$cur"
+      cur=$PICKED
+    elif [ -n "$choices" ]; then
       echo "${prompt}："
       i=0
       for c in $choices; do
@@ -176,6 +238,8 @@ if [ $YES = 0 ]; then
     [ "$PW" = "$PW2" ] || die "兩次輸入的密碼不同"
   fi
 fi
+
+check_hosts "$START_HOST"
 
 # 記住這次的輸入（不含密碼）
 {

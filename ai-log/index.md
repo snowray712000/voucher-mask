@@ -12,3 +12,5 @@
   Keywords: /api/changelog, doc/Versions.md, include_str, parseChangelog, changelog-dialog, web/src/main.ts, 細節, 奇數, 偶數
 - [2026/s4/261223e_start_stop_flags_v004.md](2026/s4/261223e_start_stop_flags_v004.md) — `voucher-mask --start` / `--stop`（腳本編進執行檔）；已在執行時詢問重開或取消（v0.0.4）。
   Keywords: src/launch.rs, start.sh, stop.sh, include_str, VOUCHER_MASK_BIN, tmux, --restart, -y, bash 3.2, unbound variable, hostname -I, e2e-update.sh
+- [2026/s4/261223f_multi_host_select_v005.md](2026/s4/261223f_multi_host_select_v005.md) — 啟動時列出本機位址、編號多選；`--host` 支援多個（v0.0.5）。
+  Keywords: --host, value_delimiter, normalize_hosts, bind_all, JoinSet, start.sh, @hosts, pick_hosts, list_ips, check_hosts, ifconfig, ip addr, HTTPS
