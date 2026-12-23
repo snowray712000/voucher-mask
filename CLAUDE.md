@@ -14,7 +14,9 @@
 ## 技術選型（不要自己換）
 - 後端 Rust + axum + tokio + clap(derive)；前端 .html + .ts + .css + Vite，不引入 React / Vue（需要先問）。
 - 前端以 rust-embed 嵌入，單一執行檔；`web/dist` 要 commit（改前端後 `cd web && npm run build` 一起 commit）。
-- 版本號只放 `Cargo.toml`。TLS 用 ring 後端，不用 aws-lc-rs。
+- 版本號只放 `Cargo.toml`。
+- 更新紀錄寫在 `doc/Versions.md`（`## x.y.z` 開一版，下面一行一條），網頁點版本號會顯示；
+  中間碼奇數預設顯示，偶數要勾「細節」。TLS 用 ring 後端，不用 aws-lc-rs。
   `ureq` 不可開 `rustls` 或預設功能（會帶進 aws-lc-rs）；ring 在 `main()` 以 `install_default` 設定。
 - Excel：讀用 calamine，寫用 rust_xlsxwriter，都經過 `src/excel.rs`。
 

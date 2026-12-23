@@ -182,6 +182,8 @@ async fn serve(args: Args, auth: Arc<Auth>, restart: Option<(u32, u16)>, use_tls
     let mut app = Router::new()
         .route("/api/health", get(|| async { "ok" }))
         .route("/api/version", get(|| async { env!("CARGO_PKG_VERSION") }))
+        // 更新紀錄原文；哪些版本要顯示由前端決定
+        .route("/api/changelog", get(|| async { include_str!("../doc/Versions.md") }))
         .merge(auth::router(auth.clone()))
         .merge(update::router(auth.clone()))
         .merge(mask::router(auth.clone()))

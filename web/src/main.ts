@@ -366,6 +366,72 @@ function setupReference() {
   };
 }
 
+// ---------------------------------------------------------------- 更新紀錄
+
+interface Release {
+  title: string;
+  /** 版本號中間那一碼是偶數（x.偶數.y）：勾「細節」才顯示。 */
+  detail: boolean;
+  items: string[];
+}
+
+/** 解析 doc/Versions.md：`## x.y.z…` 開一個版本，其下每個非空行是一條。 */
+function parseChangelog(md: string): Release[] {
+  const releases: Release[] = [];
+  for (const line of md.split('\n')) {
+    const head = /^##\s+(v?\d+\.(\d+)\.\d+.*)$/.exec(line.trim());
+    if (head) releases.push({ title: head[1], detail: Number(head[2]) % 2 === 0, items: [] });
+    else if (line.trim()) releases.at(-1)?.items.push(line.trim().replace(/^[-*]\s+/, ''));
+  }
+  return releases;
+}
+
+/** 一條內容：反引號包住的部分顯示成 <code>。 */
+function changelogItem(text: string): HTMLLIElement {
+  const li = document.createElement('li');
+  text.split('`').forEach((part, i) => {
+    if (i % 2 === 0) return li.append(part);
+    const code = document.createElement('code');
+    code.textContent = part;
+    li.append(code);
+  });
+  return li;
+}
+
+function setupChangelog() {
+  const detail = $<HTMLInputElement>('changelog-detail');
+  const list = $('changelog-list');
+  let releases: Release[] = [];
+
+  const render = () => {
+    const shown = releases.filter((r) => detail.checked || !r.detail);
+    list.replaceChildren(
+      ...shown.flatMap((r) => {
+        const h = document.createElement('h4');
+        h.textContent = r.title;
+        const ul = document.createElement('ul');
+        ul.append(...r.items.map(changelogItem));
+        return [h, ul];
+      }),
+    );
+    if (!shown.length) {
+      const p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = releases.length ? '目前沒有主要版本的紀錄，勾選「細節」可看其他版本。' : '沒有更新紀錄。';
+      list.append(p);
+    }
+  };
+  detail.onchange = render;
+
+  api<string>('/api/changelog').then(
+    (md) => {
+      releases = parseChangelog(md);
+      render();
+    },
+    (e) => (list.textContent = `讀取失敗：${(e as Error).message}`),
+  );
+}
+
 // ---------------------------------------------------------------- 說明
 
 /** `data-help="<dialog id>"` 的按鈕開啟對應的說明視窗。 */
@@ -395,6 +461,7 @@ setupLogin();
 setupUpdate();
 setupMask();
 setupReference();
+setupChangelog();
 void loadVersion();
 void refreshHealth();
 void refreshAuth().then(() => checkUpdate(false)); // 靜默檢查；有新版按鈕變綠

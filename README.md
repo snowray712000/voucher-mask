@@ -178,7 +178,10 @@ ssh -L 11001:localhost:11001 <server>
 
 ## 線上更新
 
-網頁右上角的版本號旁有更新按鈕；有新版時變綠色「⬆ 有新版 vX」。具管理權限者按「更新」後，
+網頁右上角的版本號可點開更新紀錄（內容是 [doc/Versions.md](doc/Versions.md)，編進執行檔）：
+預設只顯示中間碼為奇數的版本（`x.奇數.y`），勾「細節」才連偶數版本一起顯示。
+
+版本號旁有更新按鈕；有新版時變綠色「⬆ 有新版 vX」。具管理權限者按「更新」後，
 程式從 GitHub Release 下載新版、驗證 sha256、試跑 `--version`，換掉自己並以相同參數重啟（同一個 port），
 頁面自動 reload。SSH 到 server 時可用 `voucher-mask update`。只支援公開 repo。
 

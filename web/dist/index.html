@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>voucher-mask</title>
-    <script type="module" crossorigin src="/assets/index-CvL3FoQr.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BuswSDN2.css">
+    <script type="module" crossorigin src="/assets/index-C49lmB3s.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DtTXMdW7.css">
   </head>
   <body>
     <header>
@@ -14,7 +14,7 @@
         <button type="button" class="help-btn" data-help="help-dialog" title="說明" aria-label="說明" aria-haspopup="dialog">?</button>
       </div>
       <div class="right">
-        <span id="version" class="muted">v…</span>
+        <button type="button" id="version" class="version-btn" data-help="changelog-dialog" title="更新紀錄" aria-haspopup="dialog">v…</button>
         <button id="update-btn" class="ghost" title="檢查更新">檢查更新</button>
         <span id="auth-state" class="muted"></span>
         <button id="login-btn" hidden>登入</button>
@@ -180,6 +180,15 @@
       </ol>
       <p class="muted">也可以上傳原始檔，並在上面選好清單：摘要會保留職稱（例如 <code>{姓名}牧師</code>），AI 判斷科目的依據較多；遮罩後的檔案裡，姓名連職稱都只剩 <code>***</code>。</p>
 
+      <div class="actions">
+        <button type="button" data-close>關閉</button>
+      </div>
+    </dialog>
+
+    <dialog id="changelog-dialog" class="help-dialog" aria-labelledby="changelog-title">
+      <h3 id="changelog-title">更新紀錄</h3>
+      <label class="check"><input id="changelog-detail" type="checkbox" /> 細節</label>
+      <div id="changelog-list"></div>
       <div class="actions">
         <button type="button" data-close>關閉</button>
       </div>

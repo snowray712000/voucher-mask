@@ -8,3 +8,5 @@
   Keywords: ureq, rustls-no-provider, install_default, aws-lc-rs, ring deprecated, src/main.rs
 - [2026/s4/261223c_voucher_mask_name_lists_v002.md](2026/s4/261223c_voucher_mask_name_lists_v002.md) — 傳票遮罩加姓名（含職稱）、機構名清單與轉帳規則（v0.0.2）。
   Keywords: src/mask.rs, TextMask, /api/mask, multipart, regex, 姓名清單, 職稱, 機構名, 轉帳, 奉獻, --names, --orgs
+- [2026/s4/261223d_changelog_dialog_v003.md](2026/s4/261223d_changelog_dialog_v003.md) — 網頁版本號可點開更新紀錄，「細節」勾選顯示偶數版本（v0.0.3）。
+  Keywords: /api/changelog, doc/Versions.md, include_str, parseChangelog, changelog-dialog, web/src/main.ts, 細節, 奇數, 偶數

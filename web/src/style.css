@@ -46,6 +46,9 @@ header h1 { font-size: 1.1rem; margin: 0; }
 .help-dialog p { margin: 6px 0; }
 .help-dialog ul, .help-dialog ol { margin: 4px 0; padding-left: 1.4em; }
 .help-dialog h3 + p { margin-top: 0; }
+.version-btn { padding: 0; border: 0; background: none; color: var(--muted); font-size: 0.9rem; text-decoration: underline; }
+.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.check input { width: auto; }
 .right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 main { max-width: 860px; margin: 16px auto; padding: 0 16px; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
