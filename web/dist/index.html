@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>voucher-mask</title>
-    <script type="module" crossorigin src="/assets/index-Dqtd0RS0.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Bia4D9hO.css">
+    <script type="module" crossorigin src="/assets/index-DzKnDoSn.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BNCCmpB3.css">
   </head>
   <body>
     <header>
@@ -20,6 +20,25 @@
     </header>
 
     <main>
+      <section class="card">
+        <h2>傳票遮罩</h2>
+        <p class="muted">上傳「傳票日報表」Excel，下載遮罩後的結果。清單是 UTF-8 文字檔，一行一個；出現的姓名（含職稱）與機構名會換成 ***。檔案只在記憶體處理，不會存在伺服器上。</p>
+        <form id="mask-form">
+          <label>試算表 <input id="mask-file" type="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods" required /></label>
+          <label>姓名清單（.txt，可省略） <input id="mask-names" type="file" accept=".txt,text/plain" /></label>
+          <label>機構名清單（.txt，可省略） <input id="mask-orgs" type="file" accept=".txt,text/plain" /></label>
+          <button type="submit" id="mask-submit">遮罩</button>
+          <button type="button" id="summary-btn" class="ghost">取摘要</button>
+        </form>
+        <p id="mask-error" class="error"></p>
+        <p id="mask-result" hidden><a id="mask-download"></a></p>
+        <div id="summary-box" hidden>
+          <p class="muted" id="summary-info"></p>
+          <textarea id="summary-text" rows="8" readonly></textarea>
+          <button type="button" id="summary-copy">複製</button>
+        </div>
+      </section>
+
       <section class="card">
         <h2>狀態</h2>
         <p>後端健康檢查：<span id="health">…</span></p>

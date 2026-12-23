@@ -216,10 +216,99 @@ function setupUpdate() {
   };
 }
 
+// ---------------------------------------------------------------- 傳票遮罩
+
+function setupMask() {
+  const file = $<HTMLInputElement>('mask-file');
+  const submit = $<HTMLButtonElement>('mask-submit');
+  const errEl = $('mask-error');
+  const result = $('mask-result');
+  const link = $<HTMLAnchorElement>('mask-download');
+
+  const clear = () => {
+    errEl.textContent = '';
+    result.hidden = true;
+    if (link.href) URL.revokeObjectURL(link.href);
+    link.removeAttribute('href');
+    $('summary-box').hidden = true;
+  };
+  const names = $<HTMLInputElement>('mask-names');
+  const orgs = $<HTMLInputElement>('mask-orgs');
+  file.onchange = names.onchange = orgs.onchange = clear;
+
+  const summaryBtn = $<HTMLButtonElement>('summary-btn');
+  const text = $<HTMLTextAreaElement>('summary-text');
+  const copy = $<HTMLButtonElement>('summary-copy');
+  summaryBtn.onclick = async () => {
+    const input = file.files?.[0];
+    if (!input) {
+      errEl.textContent = '請先選擇檔案';
+      return;
+    }
+    clear();
+    summaryBtn.disabled = submit.disabled = file.disabled = names.disabled = orgs.disabled = true;
+    try {
+      const r = await api<{ count: number; text: string }>('/api/summaries', {
+        method: 'POST',
+        headers: REQUESTED,
+        body: input,
+      });
+      text.value = r.text;
+      $('summary-info').textContent = `不重複的摘要 ${r.count} 筆`;
+      copy.textContent = '複製';
+      $('summary-box').hidden = false;
+    } catch (e) {
+      errEl.textContent = (e as Error).message;
+    } finally {
+      summaryBtn.disabled = submit.disabled = file.disabled = names.disabled = orgs.disabled = false;
+    }
+  };
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(text.value);
+      copy.textContent = '已複製';
+    } catch {
+      text.select(); // 非安全來源沒有 clipboard API，選起來讓使用者自己複製
+      copy.textContent = '請按 ⌘C / Ctrl+C';
+    }
+  };
+
+  $<HTMLFormElement>('mask-form').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const input = file.files?.[0];
+    if (!input) return;
+    clear();
+    const form = new FormData();
+    form.append('file', input);
+    const list = names.files?.[0];
+    if (list) form.append('names', list);
+    const orgList = orgs.files?.[0];
+    if (orgList) form.append('orgs', orgList);
+    submit.disabled = file.disabled = names.disabled = orgs.disabled = true;
+    try {
+      const r = await fetch('/api/mask', { method: 'POST', headers: REQUESTED, body: form });
+      if (!r.ok) {
+        const body = (await r.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? (r.status === 413 ? '檔案太大（上限 20 MB）' : `${r.status} ${r.statusText}`));
+      }
+      const name = `${input.name.replace(/\.[^.]+$/, '')}-masked.xlsx`;
+      link.href = URL.createObjectURL(await r.blob());
+      link.download = name;
+      link.textContent = `下載 ${name}`;
+      result.hidden = false;
+    } catch (e) {
+      errEl.textContent = (e as Error).message;
+    } finally {
+      submit.disabled = file.disabled = names.disabled = orgs.disabled = false;
+    }
+  };
+}
+
 // ---------------------------------------------------------------- 啟動
 
 setupLogin();
 setupUpdate();
+setupMask();
 void loadVersion();
 void refreshHealth();
 void refreshAuth().then(() => checkUpdate(false)); // 靜默檢查；有新版按鈕變綠

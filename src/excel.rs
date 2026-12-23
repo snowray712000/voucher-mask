@@ -3,9 +3,6 @@
 //! 寫入是**產生一個新檔**，不是修改原檔：只帶儲存格的值與位置。
 //! 樣式、欄寬、合併儲存格、圖片都不會保留；公式只留下原檔存的計算結果。
 
-// 還沒有端點或子命令使用這個模組；接上後移除這行。
-#![cfg_attr(not(test), allow(dead_code))]
-
 use std::io::Cursor;
 
 use anyhow::{Context, Result};

@@ -1,6 +1,7 @@
 mod auth;
 mod error;
 mod excel;
+mod mask;
 mod tls;
 mod update;
 
@@ -75,6 +76,20 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// 把傳票日報表裡不重要的資訊換成 ***，另存新的 xlsx。
+    Mask {
+        /// 要處理的試算表。
+        input: PathBuf,
+        /// 輸出檔（預設：同資料夾的 <檔名>-masked.xlsx，已存在會覆蓋）。
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        /// 姓名清單（UTF-8 文字檔，一行一個姓名），出現的姓名與職稱換成 ***。
+        #[arg(short, long)]
+        names: Option<PathBuf>,
+        /// 機構名清單（UTF-8 文字檔，一行一個名稱），出現的機構名換成 ***。
+        #[arg(short = 'g', long)]
+        orgs: Option<PathBuf>,
+    },
     /// 產生本機 CA 與伺服器憑證，並顯示各裝置的信任方式。
     Trust {
         /// 把 CA 匯入這台機器（Windows: certutil -user；macOS: security add-trusted-cert；Linux 只印說明）。
@@ -109,6 +124,7 @@ fn main() -> anyhow::Result<()> {
     update::remember_exe();
     let args = Args::parse();
     match args.cmd {
+        Some(Cmd::Mask { input, out, names, orgs }) => return mask::run_cli(&input, out, names, orgs),
         Some(Cmd::Update { check }) => return update::run_cli(check),
         Some(Cmd::Trust { from: Some(url), fingerprint, out, .. }) => {
             return tls::fetch_ca(&url, fingerprint.as_deref(), out);
@@ -150,7 +166,8 @@ async fn serve(args: Args, auth: Arc<Auth>, restart: Option<(u32, u16)>, use_tls
         .route("/api/health", get(|| async { "ok" }))
         .route("/api/version", get(|| async { env!("CARGO_PKG_VERSION") }))
         .merge(auth::router(auth.clone()))
-        .merge(update::router(auth.clone()));
+        .merge(update::router(auth.clone()))
+        .merge(mask::router(auth.clone()));
     if let Some(pem) = ca_pem {
         let fp = fingerprint.clone().unwrap_or_default();
         app = app
