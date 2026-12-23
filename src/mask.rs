@@ -46,6 +46,8 @@ pub struct TextMask {
     offering: Regex,
     /// 「轉帳…五碼12345」：五碼遮掉。
     account: Regex,
+    /// 「轉帳-12號」：緊接在「轉帳」後的號碼遮掉。
+    number: Regex,
     /// 清單上的姓名（加上可能的職稱）與機構名。兩份清單都沒有時是 `None`。
     listed: Option<Regex>,
 }
@@ -72,6 +74,8 @@ impl TextMask {
         Ok(Self {
             offering: Regex::new(&format!("轉帳.+?((?:{OFFERINGS})奉獻)"))?,
             account: Regex::new(r"(轉帳.*?五碼\D*?)\d{5}")?,
+            // 只容許空白與標點相隔，「轉帳房租中山路100號」這類地址不會遮
+            number: Regex::new(r"(轉帳[\s\-－—–_:：#＃]*)\d+(\s*號)")?,
             listed,
         })
     }
@@ -80,6 +84,7 @@ impl TextMask {
         // 奉獻規則會吃掉整段（含五碼與姓名），所以先做
         let text = self.offering.replace_all(text, format!("轉帳- {MASK} ${{1}}"));
         let text = self.account.replace_all(&text, format!("${{1}}{MASK}"));
+        let text = self.number.replace_all(&text, format!("${{1}}{MASK}${{2}}"));
         match &self.listed {
             Some(listed) => listed.replace_all(&text, MASK).into_owned(),
             None => text.into_owned(),
@@ -402,6 +407,11 @@ mod tests {
             ("轉帳後五碼：12345", "轉帳後五碼：***"),
             ("月定奉獻/什一奉獻", "月定奉獻/什一奉獻"),
             ("轉帳", "轉帳"),
+            ("轉帳-12號房租", "轉帳-***號房租"),
+            ("轉帳 １２ 號", "轉帳 *** 號"),
+            ("轉帳：7號、8月份", "轉帳：***號、8月份"),
+            ("轉帳-12號什一奉獻", "轉帳- *** 什一奉獻"),
+            ("轉帳房租中山路100號", "轉帳房租中山路100號"),
         ] {
             assert_eq!(m.apply(text), want);
         }

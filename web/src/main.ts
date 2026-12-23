@@ -366,8 +366,31 @@ function setupReference() {
   };
 }
 
+// ---------------------------------------------------------------- 說明
+
+/** `data-help="<dialog id>"` 的按鈕開啟對應的說明視窗。 */
+function setupHelp() {
+  document.querySelectorAll<HTMLElement>('[data-help]').forEach((btn) => {
+    const dlg = $<HTMLDialogElement>(btn.dataset.help!);
+    btn.onclick = () => {
+      dlg.showModal();
+      dlg.scrollTop = 0;
+    };
+  });
+  document.querySelectorAll<HTMLDialogElement>('dialog.help-dialog').forEach((dlg) => {
+    dlg.querySelector<HTMLButtonElement>('[data-close]')!.onclick = () => dlg.close();
+    // 點視窗外（背景）也關閉；padding 區域的點擊目標同樣是 dialog，所以要比座標
+    dlg.onclick = (ev) => {
+      const r = dlg.getBoundingClientRect();
+      const inside = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      if (ev.target === dlg && !inside) dlg.close();
+    };
+  });
+}
+
 // ---------------------------------------------------------------- 啟動
 
+setupHelp();
 setupLogin();
 setupUpdate();
 setupMask();

@@ -7,7 +7,10 @@
   </head>
   <body>
     <header>
-      <h1>voucher-mask</h1>
+      <div class="title">
+        <h1>voucher-mask</h1>
+        <button type="button" class="help-btn" data-help="help-dialog" title="說明" aria-label="說明" aria-haspopup="dialog">?</button>
+      </div>
       <div class="right">
         <span id="version" class="muted">v…</span>
         <button id="update-btn" class="ghost" title="檢查更新">檢查更新</button>
@@ -23,10 +26,15 @@
         <p class="muted">上傳「傳票日報表」Excel，下載遮罩後的結果。清單是 UTF-8 文字檔，一行一個；出現的姓名（含職稱）與機構名會換成 ***。檔案只在記憶體處理，不會存在伺服器上。</p>
         <form id="mask-form">
           <label>試算表 <input id="mask-file" type="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods" required /></label>
-          <label>姓名清單（.txt，可省略） <input id="mask-names" type="file" accept=".txt,text/plain" /></label>
+          <div class="field">
+            <label for="mask-names">姓名清單（.txt，可省略）</label>
+            <button type="button" class="help-btn" data-help="mask-help" title="會遮掉哪些內容" aria-label="會遮掉哪些內容" aria-haspopup="dialog">?</button>
+            <input id="mask-names" type="file" accept=".txt,text/plain" />
+          </div>
           <label>機構名清單（.txt，可省略） <input id="mask-orgs" type="file" accept=".txt,text/plain" /></label>
           <button type="submit" id="mask-submit">遮罩</button>
           <button type="button" id="summary-btn" class="ghost">取摘要</button>
+          <button type="button" class="help-btn" data-help="summary-help" title="取摘要是什麼" aria-label="取摘要是什麼" aria-haspopup="dialog">?</button>
         </form>
         <p id="mask-error" class="error"></p>
         <p id="mask-result" hidden><a id="mask-download"></a></p>
@@ -41,7 +49,11 @@
         <h2>科目參考檔</h2>
         <p class="muted">把傳票日報表的收入（4 開頭）與支出（6 開頭）明細彙整成 CSV，給 AI 判斷部門與科目。可一次選多個檔案。摘要裡的月份、日期、號碼會換成佔位字；上面選的清單也會套用，姓名換成 {姓名}（職稱保留）、機構名換成 {機構}。清單以外的名字會原樣保留，交給 AI 前請先看過。</p>
         <form id="ref-form">
-          <label>試算表（可多選） <input id="ref-files" type="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods" multiple required /></label>
+          <div class="field">
+            <label for="ref-files">試算表（可多選）</label>
+            <button type="button" class="help-btn" data-help="ref-help" title="要上傳哪個試算表" aria-label="要上傳哪個試算表" aria-haspopup="dialog">?</button>
+            <input id="ref-files" type="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods" multiple required />
+          </div>
           <button type="submit" id="ref-submit">產生參考檔</button>
         </form>
         <p id="ref-error" class="error"></p>
@@ -60,6 +72,116 @@
         </p>
       </section>
     </main>
+
+    <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+      <h3 id="help-title">說明</h3>
+
+      <h4>這是什麼</h4>
+      <p>處理「傳票日報表」Excel 的小工具，有兩項功能：</p>
+      <ul>
+        <li><b>傳票遮罩</b>：把單位名稱、製單與覆核人員、傳票編號等欄位，以及文字裡的轉帳資訊換成 <code>***</code>，下載成新的 xlsx。金額、科目、部門照舊。</li>
+        <li><b>科目參考檔</b>：把收入（4 開頭）與支出（6 開頭）明細依「部門＋科目」彙整成 CSV。</li>
+      </ul>
+
+      <h4>何時要用</h4>
+      <ul>
+        <li>要把傳票日報表交給別人或 AI 看，但不想露出人名、機構名與轉帳資訊時，用「傳票遮罩」。</li>
+        <li>有新項目不知道該用哪個部門、科目，想讓 AI 依過去的分錄判斷時，用「科目參考檔」。</li>
+      </ul>
+
+      <h4>如何使用</h4>
+      <p><b>傳票遮罩</b></p>
+      <ol>
+        <li>選「試算表」。需要遮人名、機構名的話，再選清單（UTF-8 文字檔，一行一個）。</li>
+        <li>按「遮罩」，再點下載連結。</li>
+        <li>打開結果檢查一次：清單以外的人名、機構名<b>不會</b>遮。</li>
+      </ol>
+      <p>「取摘要」會列出不重複的摘要，方便挑出要放進清單的名字。這裡顯示的是<b>未遮罩</b>的原文。</p>
+      <p><b>科目參考檔</b></p>
+      <ol>
+        <li>通常就是把上面「遮罩」下載的結果再上傳一次，可一次選多個。清單沿用上面「傳票遮罩」所選的。</li>
+        <li>按「產生參考檔」，下載 <code>科目參考.csv</code>。</li>
+        <li>先看過內容（清單以外的名字會原樣保留），再附給 AI 並說明要判斷的項目。</li>
+      </ol>
+      <p class="muted">輸出的 xlsx 只保留儲存格的值，不保留樣式、欄寬與合併儲存格。版面認不得時會停止、不輸出。上傳上限 20 MB，檔案不會存在伺服器上。從別台機器連線需要先登入。</p>
+
+      <div class="actions">
+        <button type="button" data-close>關閉</button>
+      </div>
+    </dialog>
+
+    <dialog id="mask-help" class="help-dialog" aria-labelledby="mask-help-title">
+      <h3 id="mask-help-title">會遮掉哪些內容</h3>
+      <p>看起來像「姓名遮罩」，其實按下「遮罩」會遮很多東西。</p>
+
+      <h4>固定會遮（不需要清單）</h4>
+      <ul>
+        <li>單位名稱等表頭（報表名稱保留）</li>
+        <li>製單人員、記賬人員、會計主管、覆核人員、單據張數、單據狀態、歸檔、轉入</li>
+        <li>傳票編號，以及明細「序號」到「借貸金額」各欄</li>
+      </ul>
+
+      <h4>轉帳資訊（不需要清單）</h4>
+      <ul>
+        <li><code>轉帳末五碼12345房租</code> → <code>轉帳末五碼***房租</code></li>
+        <li><code>轉帳後五碼：12345</code> → <code>轉帳後五碼：***</code></li>
+        <li><code>轉帳-12號房租</code> → <code>轉帳-***號房租</code></li>
+        <li><code>轉帳-末五碼12345月定奉獻</code> → <code>轉帳- *** 月定奉獻</code></li>
+        <li><code>轉帳-12號什一奉獻</code> → <code>轉帳- *** 什一奉獻</code></li>
+      </ul>
+      <p>「奉獻」指：特別、感恩、月定、宣教、愛心、什一、建堂、新據點、主日、太保雙福。轉帳到這些字之間整段都會遮掉。</p>
+      <p><b>注意：</b>「○○號」要緊接在「轉帳」後（中間只能有空白或標點）才會遮；例如 <code>轉帳房租12號</code> <b>不會</b>遮。</p>
+
+      <h4>姓名清單（職稱也會一起拿掉）</h4>
+      <p>假設清單裡有「王小明」：</p>
+      <ul>
+        <li><code>1月份王小明牧師</code> → <code>1月份***</code></li>
+        <li><code>王小明 高級幹事薪資</code> → <code>***薪資</code></li>
+        <li><code>匯王小明奉獻</code> → <code>匯***奉獻</code></li>
+      </ul>
+      <p>會一起拿掉的職稱：牧師、教師、傳道、實習傳道、實習幹事、初級／中級／高級幹事、幹事。</p>
+
+      <h4>機構名清單（只遮名稱）</h4>
+      <p>假設清單裡有「範例基金會」：<code>匯範例基金會</code> → <code>匯***</code></p>
+
+      <p class="muted">清單是 UTF-8 文字檔，一行一個。清單以外的人名、機構名不會遮，下載後請檢查一次。</p>
+
+      <div class="actions">
+        <button type="button" data-close>關閉</button>
+      </div>
+    </dialog>
+
+    <dialog id="summary-help" class="help-dialog" aria-labelledby="summary-help-title">
+      <h3 id="summary-help-title">取摘要</h3>
+      <p>把上面所選試算表裡每一筆明細的「摘要」列出來，重複的只留一筆，用「；」隔開。</p>
+      <h4>何時要用</h4>
+      <p>做姓名清單、機構名清單之前，先看摘要裡出現了哪些名字，免得漏掉。</p>
+      <h4>如何使用</h4>
+      <ol>
+        <li>先選「試算表」，再按「取摘要」。</li>
+        <li>按「複製」，可貼到文字編輯器挑名字。</li>
+      </ol>
+      <p><b>注意：</b>這是<b>未遮罩</b>的原文，清單也不會套用；要交給別人或 AI 前請小心。</p>
+
+      <div class="actions">
+        <button type="button" data-close>關閉</button>
+      </div>
+    </dialog>
+
+    <dialog id="ref-help" class="help-dialog" aria-labelledby="ref-help-title">
+      <h3 id="ref-help-title">要上傳哪個試算表</h3>
+      <p>通常就是上面「遮罩」下載的結果（<code>…-masked.xlsx</code>）再上傳一次。</p>
+      <ol>
+        <li>在上面按「遮罩」，下載結果。</li>
+        <li>在這裡選那個檔案（多個月份可一次選多個）。</li>
+        <li>按「產生參考檔」。</li>
+      </ol>
+      <p class="muted">也可以上傳原始檔，並在上面選好清單：摘要會保留職稱（例如 <code>{姓名}牧師</code>），AI 判斷科目的依據較多；遮罩後的檔案裡，姓名連職稱都只剩 <code>***</code>。</p>
+
+      <div class="actions">
+        <button type="button" data-close>關閉</button>
+      </div>
+    </dialog>
 
     <dialog id="login-dialog">
       <form id="login-form" method="dialog">
