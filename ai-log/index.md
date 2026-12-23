@@ -1,0 +1,8 @@
+# ai-log index
+
+說「更新文件」時新增；每條一份 log，新的加在最後。
+
+- [2026/s4/261223a_excel_read_write_v002.md](2026/s4/261223a_excel_read_write_v002.md) — 新增 Excel 讀寫模組，尚未接到介面（v0.0.2）。
+  Keywords: src/excel.rs, read, write, Sheet, Cell, calamine, rust_xlsxwriter, xlsx, 日期 1904
+- [2026/s4/261223b_remove_aws_lc_rs_v002.md](2026/s4/261223b_remove_aws_lc_rs_v002.md) — 移除 aws-lc-rs，TLS 只用 ring（v0.0.2）。
+  Keywords: ureq, rustls-no-provider, install_default, aws-lc-rs, ring deprecated, src/main.rs
