@@ -26,6 +26,8 @@
   寫入操作要求 `X-Voucher-Mask-Requested: 1`（Bearer 除外）。
 - 檔名契約三處一致：`.github/workflows/release.yml`、`Cargo.toml` `[package.metadata.binstall]`、`src/update.rs::asset_name`（install.sh / install.ps1 同規則）。
 - start.sh / stop.sh 只用 bash 3.2 相容語法；不使用 sudo。新增啟動參數只改 start.sh 的 `OPTIONS` 清單。
+- start.sh / stop.sh 編進執行檔供 `voucher-mask --start` / `--stop` 用（`src/launch.rs`）：改腳本要重新編譯；
+  提示裡的指令名用 `$START_CMD` / `$STOP_CMD`；變數後面緊接中文或全形標點要寫 `${VAR}`（bash 3.2 會報 unbound variable）。
 - 沒有使用者同意，不要 push tag 或建立 Release；不要自動執行 `trust --install`。
 
 ## 測試

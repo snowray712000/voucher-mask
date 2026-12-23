@@ -38,6 +38,8 @@ cargo binstall voucher-mask
 ```bash
 voucher-mask                       # http://localhost:11001（只有本機）
 voucher-mask --host 0.0.0.0        # 給區網用，自動啟用 HTTPS，會印出區網網址與 CA 指紋
+voucher-mask --start               # 在 tmux 背景啟動（任何目錄都可以，見下）
+voucher-mask --stop
 voucher-mask --help
 ```
 
@@ -98,21 +100,33 @@ voucher-mask reference 1月.xlsx 2月.xlsx -n 姓名.txt -g 機構.txt   # 產�
 低＝兩組以上都說得通或都不像，請列出前 2～3 個候選與理由。
 ```
 
-### 用 tmux 在背景跑（./start.sh、./stop.sh）
+### 用 tmux 在背景跑（--start、--stop）
 
-從原始碼目錄執行（ubuntu、mac；需要 tmux）：
+ubuntu、mac；需要 tmux。安裝後在任何目錄：
+
+```bash
+voucher-mask --start               # 同 ./start.sh，後面接一樣的選項
+voucher-mask --start --restart -y
+voucher-mask --stop                # 同 ./stop.sh
+```
+
+`--start` / `--stop` 要放在第一個。腳本編在執行檔裡，上次的輸入存在使用者資料目錄的 `voucher-mask/run/.start.env`
+（Linux `~/.local/share/`、macOS `~/Library/Application Support/`），和原始碼目錄的 `.start.env` 各記各的。
+
+從原始碼目錄也可以直接執行：
 
 ```bash
 ./start.sh                         # 互動模式：每項顯示預設值，Enter 採用；可設定管理密碼
 ./start.sh -y                      # 全用預設或上次的值（沒有 TTY 時自動視為 -y）
 ./start.sh --host 0.0.0.0 --port 11001 -y
 START_HOST=0.0.0.0 ./start.sh -y   # 也可用環境變數
-./start.sh --restart               # 已在執行時重啟
+./start.sh --restart               # 已在執行時直接重開，不詢問
 ./stop.sh                          # 先送 Ctrl+C，5 秒內沒結束才關 session
 tmux attach -t voucher-mask        # 看畫面（Ctrl+b 再按 d 離開）
 ```
 
-- 執行 `target/release/voucher-mask`，不存在就用 `cargo run --release`。
+- `./start.sh` 執行 `target/release/voucher-mask`，不存在就用 `cargo run --release`。
+- 已在執行時，互動模式會先問「關閉再重開 / 取消」（預設重開）；`-y` 或沒有 TTY 時直接重開。
 - 上次的輸入存在 `.start.env`（不入版控，不含密碼）。
 - 程式異常結束時 session 會保留畫面，方便看錯誤；`./stop.sh` 負責清掉。
 - 新增啟動參數：只改 `start.sh` 上方的 `OPTIONS` 清單。
@@ -129,7 +143,7 @@ tmux attach -t voucher-mask        # 看畫面（Ctrl+b 再按 d 離開）
 
 - **本機** = 連線來源是 loopback **且** Host 是 `localhost` / `127.0.0.1` / `[::1]`。
 - **`ssh -L` 隧道進來的連線視為本機**（能 ssh 進來就是主人）。
-- 只有一組管理密碼。第一次執行的預設密碼是 `admin`；用 `./start.sh` 互動模式設定新密碼
+- 只有一組管理密碼。第一次執行的預設密碼是 `admin`；用 `voucher-mask --start`（或 `./start.sh`）互動模式設定新密碼
   （經環境變數 `VOUCHER_MASK_ADMIN_PASSWORD` 交給 server，不出現在命令列，也不寫進任何檔案）。
   server 只存 argon2 雜湊：`~/.config/voucher-mask/admin.json`（Linux；其他 OS 為對應的設定目錄）。
 - 使用預設密碼又監聽非 loopback 時，啟動會印出明顯警告。

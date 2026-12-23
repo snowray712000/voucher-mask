@@ -1,6 +1,7 @@
 mod auth;
 mod error;
 mod excel;
+mod launch;
 mod mask;
 mod reference;
 mod tls;
@@ -37,7 +38,14 @@ const DEFAULT_PORT: u16 = if cfg!(debug_assertions) { 11000 } else { 11001 };
 const PORT_SEARCH_RANGE: u16 = 20;
 
 #[derive(Parser)]
-#[command(version, about, args_conflicts_with_subcommands = true)]
+#[command(
+    version,
+    about,
+    args_conflicts_with_subcommands = true,
+    after_help = "背景執行（Linux / macOS，需要 tmux；--start / --stop 要放第一個）：\n  \
+                  voucher-mask --start [選項]   在 tmux 裡啟動（選項見 --start --help）\n  \
+                  voucher-mask --stop           停止"
+)]
 struct Args {
     #[command(subcommand)]
     cmd: Option<Cmd>,
@@ -137,6 +145,7 @@ fn main() -> anyhow::Result<()> {
     // rustls 把 ring 標為 deprecated（沒有後量子演算法）；專案指定用 ring。
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
+    launch::dispatch()?;
     update::remember_exe();
     let args = Args::parse();
     match args.cmd {
@@ -221,12 +230,12 @@ async fn serve(args: Args, auth: Arc<Auth>, restart: Option<(u32, u16)>, use_tls
     print_urls(addr, material.as_ref(), fingerprint.as_deref());
     if auth.is_default {
         if args.host.is_loopback() {
-            println!("提示: 管理密碼仍是預設的 `{}`，可用 ./start.sh 互動模式設定", auth::DEFAULT_PASSWORD);
+            println!("提示: 管理密碼仍是預設的 `{}`，可用 voucher-mask --start 互動模式設定", auth::DEFAULT_PASSWORD);
         } else {
             println!();
             println!("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
             println!("!! 警告: 正在監聽非本機位址，但管理密碼仍是預設的 `{}`！", auth::DEFAULT_PASSWORD);
-            println!("!! 區網上任何人都能用它登入。請用 ./start.sh（互動模式）設定新密碼。");
+            println!("!! 區網上任何人都能用它登入。請用 voucher-mask --start（互動模式）設定新密碼。");
             println!("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
             println!();
         }

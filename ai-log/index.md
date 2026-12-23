@@ -10,3 +10,5 @@
   Keywords: src/mask.rs, TextMask, /api/mask, multipart, regex, 姓名清單, 職稱, 機構名, 轉帳, 奉獻, --names, --orgs
 - [2026/s4/261223d_changelog_dialog_v003.md](2026/s4/261223d_changelog_dialog_v003.md) — 網頁版本號可點開更新紀錄，「細節」勾選顯示偶數版本（v0.0.3）。
   Keywords: /api/changelog, doc/Versions.md, include_str, parseChangelog, changelog-dialog, web/src/main.ts, 細節, 奇數, 偶數
+- [2026/s4/261223e_start_stop_flags_v004.md](2026/s4/261223e_start_stop_flags_v004.md) — `voucher-mask --start` / `--stop`（腳本編進執行檔）；已在執行時詢問重開或取消（v0.0.4）。
+  Keywords: src/launch.rs, start.sh, stop.sh, include_str, VOUCHER_MASK_BIN, tmux, --restart, -y, bash 3.2, unbound variable, hostname -I, e2e-update.sh

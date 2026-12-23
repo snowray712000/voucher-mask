@@ -1,5 +1,10 @@
 # Versions
 
+## 0.0.4（未發佈）
+
+- 新增 `voucher-mask --start` / `--stop`：在任何目錄都能於 tmux 背景啟動、停止（Linux / macOS）。
+- 啟動時若已在執行，詢問要重開或取消（預設重開）；`-y` 直接重開。
+
 ## 0.0.3（未發佈）
 
 - 新增科目參考檔（網頁與 `voucher-mask reference` 指令）：依部門＋科目彙整收入與支出摘要，給 AI 判斷科目。

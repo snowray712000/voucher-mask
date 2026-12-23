@@ -5,9 +5,10 @@
 #   ./start.sh -y                    全部用預設或上次的值（沒有 TTY 時自動視為 -y）
 #   ./start.sh --host 0.0.0.0 --port 11001 -y
 #   START_HOST=0.0.0.0 ./start.sh -y 也可用環境變數
-#   ./start.sh --restart             已在執行時重啟
+#   ./start.sh --restart             已在執行時直接重開，不詢問（互動模式才會詢問；-y 本來就重開）
 #   ./start.sh --name other          自訂 tmux session 名稱（預設 voucher-mask）
 #
+# `voucher-mask --start` 執行的就是這支（編進執行檔，見 src/launch.rs）。
 # 上次的輸入記在 .start.env（不含密碼）。只用 bash 3.2 相容語法（macOS 內建 bash）。
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -15,6 +16,17 @@ cd "$(dirname "$0")"
 APP=voucher-mask
 PW_ENV=VOUCHER_MASK_ADMIN_PASSWORD
 STATE_FILE=.start.env
+
+# `voucher-mask --start` 會給執行檔路徑；unset 是避免它傳進 tmux server，影響之後的 ./start.sh
+BIN=${VOUCHER_MASK_BIN:-}
+unset VOUCHER_MASK_BIN
+if [ -n "$BIN" ]; then
+  START_CMD="$APP --start"
+  STOP_CMD="$APP --stop"
+else
+  START_CMD=./start.sh
+  STOP_CMD=./stop.sh
+fi
 
 # ---------------------------------------------------------------- 選項清單
 # 新增參數只改這張清單。欄位以 | 分隔：
@@ -28,7 +40,7 @@ OPTIONS=(
 die() { echo "錯誤: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,12p' "$0" | sed -e 's/^# \{0,1\}//' -e "s|\./start\.sh|$START_CMD|g"
   echo
   echo "選項："
   for opt in "${OPTIONS[@]}"; do
@@ -103,14 +115,23 @@ if ! command -v tmux >/dev/null 2>&1; then
   exit 1
 fi
 
+# 已在執行：問要重開還是取消（預設重開；-y 或 --restart 不問）。
+# 這裡只記下決定，等選項都問完才關舊的，中途 Ctrl+C 不會讓服務停掉。
+RUNNING=0
 if tmux has-session -t "=$NAME" 2>/dev/null; then
-  if [ $RESTART = 1 ]; then
-    ./stop.sh --name "$NAME"
-  else
-    echo "tmux session「${NAME}」已在執行。"
-    echo "  查看: tmux attach -t $NAME"
-    echo "  重啟: ./start.sh --restart"
-    exit 0
+  RUNNING=1
+  if [ $YES = 0 ] && [ $RESTART = 0 ]; then
+    echo "tmux session「${NAME}」已在執行："
+    echo "  1) 關閉再重開  ← 預設"
+    echo "  2) 取消"
+    while :; do
+      read -r -p "選擇編號 [1]: " ans
+      case "$ans" in
+        ''|1) break ;;
+        2) echo "已取消，原本的服務繼續執行（查看: tmux attach -t ${NAME}）"; exit 0 ;;
+        *) echo "請輸入 1 或 2" ;;
+      esac
+    done
   fi
 fi
 
@@ -172,7 +193,10 @@ for opt in "${OPTIONS[@]}"; do
   ARGS+=("$flag" "${!var}")
 done
 
-if [ -x "target/release/$APP" ]; then
+if [ -n "$BIN" ]; then
+  CMD=("$BIN")
+  WAIT=10
+elif [ -x "target/release/$APP" ]; then
   CMD=("target/release/$APP")
   WAIT=10
 else
@@ -181,6 +205,8 @@ else
   WAIT=900
 fi
 cmdline=$(printf '%q ' "${CMD[@]}" "${ARGS[@]}")
+
+if [ $RUNNING = 1 ]; then ./stop.sh --name "$NAME"; fi
 
 fifo_dir=""
 writer=""
@@ -216,7 +242,7 @@ fail() {
   echo "---- tmux 畫面最後 40 行 ----" >&2
   tmux capture-pane -p -t "=$NAME:" -S -40 2>/dev/null | grep -v "^$" >&2 || true
   echo "----" >&2
-  echo "查看: tmux attach -t $NAME    清除: ./stop.sh --name $NAME" >&2
+  echo "查看: tmux attach -t $NAME    清除: $STOP_CMD --name $NAME" >&2
   exit 1
 }
 
@@ -246,5 +272,5 @@ done
 echo "已啟動 $APP"
 echo "  tmux session: $NAME"
 echo "  查看畫面:     tmux attach -t $NAME   （離開按 Ctrl+b 再按 d）"
-if [ "$NAME" = "$APP" ]; then echo "  停止:         ./stop.sh"; else echo "  停止:         ./stop.sh --name $NAME"; fi
+if [ "$NAME" = "$APP" ]; then echo "  停止:         $STOP_CMD"; else echo "  停止:         $STOP_CMD --name $NAME"; fi
 printf '%s\n' "$pane" | grep -E 'listening on|區網:|CA 指紋|警告' | sed 's/^/  /' || true
