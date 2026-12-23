@@ -35,6 +35,8 @@ header h1 { font-size: 1.1rem; margin: 0; }
 main { max-width: 860px; margin: 16px auto; padding: 0 16px; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
 .card + .card { margin-top: 16px; }
+#ref-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#ref-form label { flex-basis: 100%; }
 #mask-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 #mask-form label { flex-basis: 100%; }
 .card h2 { font-size: 1rem; margin: 0 0 8px; }

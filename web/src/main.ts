@@ -304,11 +304,74 @@ function setupMask() {
   };
 }
 
+// ---------------------------------------------------------------- 科目參考檔
+
+interface Reference {
+  csv: string;
+  groups: number;
+  lines: number;
+  conflicts: { summary: string; keys: string[] }[];
+}
+
+function setupReference() {
+  const files = $<HTMLInputElement>('ref-files');
+  const names = $<HTMLInputElement>('mask-names');
+  const orgs = $<HTMLInputElement>('mask-orgs');
+  const submit = $<HTMLButtonElement>('ref-submit');
+  const errEl = $('ref-error');
+  const result = $('ref-result');
+  const link = $<HTMLAnchorElement>('ref-download');
+
+  const clear = () => {
+    errEl.textContent = '';
+    result.hidden = true;
+    if (link.href) URL.revokeObjectURL(link.href);
+    link.removeAttribute('href');
+  };
+  // 清單是跟遮罩共用的，換清單也要清掉舊結果
+  [files, names, orgs].forEach((el) => el.addEventListener('change', clear));
+
+  $<HTMLFormElement>('ref-form').onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!files.files?.length) return;
+    clear();
+    const form = new FormData();
+    for (const f of files.files) form.append('file', f);
+    const list = names.files?.[0];
+    if (list) form.append('names', list);
+    const orgList = orgs.files?.[0];
+    if (orgList) form.append('orgs', orgList);
+    submit.disabled = files.disabled = true;
+    try {
+      const r = await api<Reference>('/api/reference', { method: 'POST', headers: REQUESTED, body: form });
+      link.href = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv;charset=utf-8' }));
+      link.download = '科目參考.csv';
+      link.textContent = '下載 科目參考.csv';
+      $('ref-info').textContent =
+        `${r.groups} 組部門＋科目，${r.lines} 筆明細。` +
+        (r.conflicts.length ? '下列摘要出現在不只一組，AI 可能無法分辨：' : '');
+      $('ref-conflicts').replaceChildren(
+        ...r.conflicts.map((c) => {
+          const li = document.createElement('li');
+          li.textContent = `${c.summary} → ${c.keys.join('、')}`;
+          return li;
+        }),
+      );
+      result.hidden = false;
+    } catch (e) {
+      errEl.textContent = (e as Error).message;
+    } finally {
+      submit.disabled = files.disabled = false;
+    }
+  };
+}
+
 // ---------------------------------------------------------------- 啟動
 
 setupLogin();
 setupUpdate();
 setupMask();
+setupReference();
 void loadVersion();
 void refreshHealth();
 void refreshAuth().then(() => checkUpdate(false)); // 靜默檢查；有新版按鈕變綠

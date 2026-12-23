@@ -57,12 +57,9 @@ impl TextMask {
         let mut entries = Vec::new();
         for (bytes, label, suffix) in [(names, "姓名清單", title.as_str()), (orgs, "機構名清單", "")] {
             let Some(bytes) = bytes else { continue };
-            let text = std::str::from_utf8(bytes).with_context(|| format!("{label}請存成 UTF-8 的文字檔"))?;
-            let before = entries.len();
-            for line in text.trim_start_matches('\u{feff}').lines().map(str::trim).filter(|l| !l.is_empty()) {
-                entries.push((line.chars().count(), regex::escape(line) + suffix));
+            for line in list_lines(bytes, label)? {
+                entries.push((line.chars().count(), regex::escape(&line) + suffix));
             }
-            ensure!(entries.len() > before, "{label}是空的");
         }
         // 長的排前面，「王小明」才不會只被「王小」吃掉一部分
         entries.sort_by_key(|(length, _)| std::cmp::Reverse(*length));
@@ -70,7 +67,7 @@ impl TextMask {
             None
         } else {
             let pattern = entries.into_iter().map(|(_, p)| p).collect::<Vec<_>>().join("|");
-            Some(RegexBuilder::new(&pattern).size_limit(50 << 20).build().context("清單太大")?)
+            Some(list_regex(&pattern)?)
         };
         Ok(Self {
             offering: Regex::new(&format!("轉帳.+?((?:{OFFERINGS})奉獻)"))?,
@@ -79,7 +76,7 @@ impl TextMask {
         })
     }
 
-    fn apply(&self, text: &str) -> String {
+    pub fn apply(&self, text: &str) -> String {
         // 奉獻規則會吃掉整段（含五碼與姓名），所以先做
         let text = self.offering.replace_all(text, format!("轉帳- {MASK} ${{1}}"));
         let text = self.account.replace_all(&text, format!("${{1}}{MASK}"));
@@ -88,6 +85,24 @@ impl TextMask {
             None => text.into_owned(),
         }
     }
+}
+
+/// 清單檔案內容（UTF-8，一行一個）→ 去掉空白列的各行。
+pub fn list_lines(bytes: &[u8], label: &str) -> Result<Vec<String>> {
+    let text = std::str::from_utf8(bytes).with_context(|| format!("{label}請存成 UTF-8 的文字檔"))?;
+    let lines: Vec<String> = text
+        .trim_start_matches('\u{feff}')
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(String::from)
+        .collect();
+    ensure!(!lines.is_empty(), "{label}是空的");
+    Ok(lines)
+}
+
+pub fn list_regex(pattern: &str) -> Result<Regex> {
+    RegexBuilder::new(pattern).size_limit(50 << 20).build().context("清單太大")
 }
 
 #[derive(Clone)]

@@ -2,6 +2,7 @@ mod auth;
 mod error;
 mod excel;
 mod mask;
+mod reference;
 mod tls;
 mod update;
 
@@ -90,6 +91,21 @@ enum Cmd {
         #[arg(short = 'g', long)]
         orgs: Option<PathBuf>,
     },
+    /// 把傳票日報表的收入、支出明細彙整成「部門＋科目」參考檔（CSV），給 AI 判斷科目用。
+    Reference {
+        /// 要彙整的試算表，可一次給多個。
+        #[arg(required = true)]
+        inputs: Vec<PathBuf>,
+        /// 輸出檔（預設：第一個輸入檔旁的 科目參考.csv，已存在會覆蓋）。
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        /// 姓名清單（同 mask）：姓名換成 {姓名}，職稱保留。
+        #[arg(short, long)]
+        names: Option<PathBuf>,
+        /// 機構名清單（同 mask）：換成 {機構}。
+        #[arg(short = 'g', long)]
+        orgs: Option<PathBuf>,
+    },
     /// 產生本機 CA 與伺服器憑證，並顯示各裝置的信任方式。
     Trust {
         /// 把 CA 匯入這台機器（Windows: certutil -user；macOS: security add-trusted-cert；Linux 只印說明）。
@@ -125,6 +141,7 @@ fn main() -> anyhow::Result<()> {
     let args = Args::parse();
     match args.cmd {
         Some(Cmd::Mask { input, out, names, orgs }) => return mask::run_cli(&input, out, names, orgs),
+        Some(Cmd::Reference { inputs, out, names, orgs }) => return reference::run_cli(&inputs, out, names, orgs),
         Some(Cmd::Update { check }) => return update::run_cli(check),
         Some(Cmd::Trust { from: Some(url), fingerprint, out, .. }) => {
             return tls::fetch_ca(&url, fingerprint.as_deref(), out);
@@ -167,7 +184,8 @@ async fn serve(args: Args, auth: Arc<Auth>, restart: Option<(u32, u16)>, use_tls
         .route("/api/version", get(|| async { env!("CARGO_PKG_VERSION") }))
         .merge(auth::router(auth.clone()))
         .merge(update::router(auth.clone()))
-        .merge(mask::router(auth.clone()));
+        .merge(mask::router(auth.clone()))
+        .merge(reference::router(auth.clone()));
     if let Some(pem) = ca_pem {
         let fp = fingerprint.clone().unwrap_or_default();
         app = app

@@ -61,6 +61,7 @@ voucher-mask update                # 下載並替換執行檔（不重啟）
 voucher-mask mask 傳票.xlsx          # 遮罩後另存 傳票-masked.xlsx（-o 可指定輸出檔）
 voucher-mask mask 傳票.xlsx -n 姓名.txt   # 連姓名清單上的人名一起遮
 voucher-mask mask 傳票.xlsx -g 機構.txt   # 連機構名清單上的名稱一起遮
+voucher-mask reference 1月.xlsx 2月.xlsx -n 姓名.txt -g 機構.txt   # 產生 科目參考.csv
 ```
 
 `mask` 只認「傳票日報表」版面，遇到認不得的列會停止、不輸出。換成 `***` 的內容：
@@ -78,6 +79,23 @@ voucher-mask mask 傳票.xlsx -g 機構.txt   # 連機構名清單上的名稱�
 
 清單以外的人名、機構名**不會**遮。
 輸出只帶儲存格的值，不保留樣式、欄寬、合併儲存格。
+
+### 科目參考檔（給 AI 判斷科目）
+
+`reference`（或網頁的「科目參考檔」）把 4、6 開頭科目的明細依「部門＋科目」彙整成
+`部門編號,科目編號,科目名稱,筆數,摘要`，摘要去重後以 `;` 串接。請用**原始檔**加上兩份清單產生：
+已遮罩的檔案裡姓名連職稱都是 `***`，AI 會少掉判斷依據。
+
+摘要裡的月份、日期、年份、金額與長號碼換成 `{月}`、`{日期}`、`{年}`、`{號碼}`，清單上的姓名換成 `{姓名}`
+（職稱保留）、機構名換成 `{機構}`。清單以外的名字原樣保留。同一批明細重複匯入會重複計算筆數。
+
+搭配的提示詞範例（信心程度由 AI 在回答時給，不存在檔案裡）：
+
+```text
+附檔是過去的分錄彙整。請判斷下面每個項目的部門編號與科目編號，只能從附檔裡的組合挑。
+信心：高＝摘要和某組例子幾乎相同；中＝沒有相同例子，但符合科目名稱的意思；
+低＝兩組以上都說得通或都不像，請列出前 2～3 個候選與理由。
+```
 
 ### 用 tmux 在背景跑（./start.sh、./stop.sh）
 
@@ -189,6 +207,9 @@ API：
 | `POST /api/login` / `POST /api/logout` | 登入 / 登出 |
 | `GET /api/update` | 查詢新版：`{current, latest, hasUpdate, canApply, url}` |
 | `POST /api/update` | 下載、替換、重啟（管理） |
+| `POST /api/mask` | 上傳試算表，回傳遮罩後的 xlsx（管理） |
+| `POST /api/summaries` | 取得不重複的摘要（管理） |
+| `POST /api/reference` | 上傳一或多個試算表，回傳科目參考檔（管理） |
 | `GET /ca.crt`、`GET /trust` | CA 憑證、匯入說明（HTTPS 時） |
 
 ## Excel 讀寫（`src/excel.rs`）

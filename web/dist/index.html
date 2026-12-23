@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>voucher-mask</title>
-    <script type="module" crossorigin src="/assets/index-DzKnDoSn.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BNCCmpB3.css">
+    <script type="module" crossorigin src="/assets/index-rVC9JTlR.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DQVL2nx3.css">
   </head>
   <body>
     <header>
@@ -36,6 +36,21 @@
           <p class="muted" id="summary-info"></p>
           <textarea id="summary-text" rows="8" readonly></textarea>
           <button type="button" id="summary-copy">複製</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>科目參考檔</h2>
+        <p class="muted">把傳票日報表的收入（4 開頭）與支出（6 開頭）明細彙整成 CSV，給 AI 判斷部門與科目。可一次選多個檔案。摘要裡的月份、日期、號碼會換成佔位字；上面選的清單也會套用，姓名換成 {姓名}（職稱保留）、機構名換成 {機構}。清單以外的名字會原樣保留，交給 AI 前請先看過。</p>
+        <form id="ref-form">
+          <label>試算表（可多選） <input id="ref-files" type="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods" multiple required /></label>
+          <button type="submit" id="ref-submit">產生參考檔</button>
+        </form>
+        <p id="ref-error" class="error"></p>
+        <div id="ref-result" hidden>
+          <p><a id="ref-download"></a></p>
+          <p class="muted" id="ref-info"></p>
+          <ul id="ref-conflicts"></ul>
         </div>
       </section>
 
